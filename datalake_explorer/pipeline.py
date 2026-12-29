@@ -1,4 +1,7 @@
-"""Étapes du traitement : collecte (raw) → transformation (clean) → indexation (gold)."""
+"""Étapes du traitement : collecte (raw) → transformation (clean) → indexation (gold).
+
+La recherche dans l'index est dans `search.py`.
+"""
 
 import logging
 from collections import Counter, defaultdict
@@ -9,9 +12,9 @@ import pandas as pd
 from sklearn.cluster import MiniBatchKMeans
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import silhouette_score
-from sklearn.metrics.pairwise import linear_kernel
 
 from .lake import CLEAN, GOLD, META
+from .semantic import embed_documents
 from .sources import extract, normalize
 from .text import clean, stem, tokens, words
 
@@ -103,10 +106,13 @@ def build_index(lake, config):
             }
         )
 
+    if config.semantic:
+        embed_documents(lake, frame, config.model)
     lake.write_table(GOLD, frame)
     meta = {
         "built_at": datetime.now(timezone.utc).isoformat(),
         "language": language,
+        "model": config.model if config.semantic else None,
         "documents": len(frame),
         "sources": {k: int(v) for k, v in frame["source"].value_counts().items()},
         "silhouette": silhouette,
@@ -130,27 +136,3 @@ def _cluster(matrix, low, high):
         if best[1] is None or score > best[1]:
             best = (labels, score)
     return best
-
-
-class Recommender:
-    """Recherche par similarité cosinus dans la couche gold."""
-
-    def __init__(self, lake):
-        if not lake.exists(META):
-            raise PipelineError("Aucun index : lancez d'abord « dlx run »")
-        self.meta = lake.read_json(META)
-        self.frame = lake.read_table(GOLD)
-        self.vectorizer = TfidfVectorizer(token_pattern=r"\S+", max_features=50_000)
-        self.full = self.vectorizer.fit_transform(self.frame["tokens"])
-        self.titles = self.vectorizer.transform(self.frame["title_tokens"])
-
-    def recommend(self, question, top_n=15, threshold=0.1):
-        query = self.vectorizer.transform([tokens(question, self.meta["language"])])
-        # Le titre seul repère les questions proches, le texte complet le reste.
-        scores = linear_kernel(query, self.titles).ravel()
-        scores = scores.clip(min=linear_kernel(query, self.full).ravel())
-        result = self.frame.assign(similarity=scores)
-        result = result[result["similarity"] >= threshold]
-        result = result.sort_values("similarity", ascending=False, kind="stable")
-        columns = ["similarity", "source", "id", "title", "text", "answer", "url", "cluster"]
-        return result[columns].head(top_n).to_dict("records")

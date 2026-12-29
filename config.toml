@@ -14,6 +14,9 @@ url = "lake"
 language = "english"      # "english" ou "french"
 min_clusters = 7
 max_clusters = 14
+# Recherche par le sens, y compris entre langues (pip install '.[semantic]').
+# Télécharge un modèle de 220 Mo au premier lancement.
+semantic = true
 
 # --- Sources -----------------------------------------------------------------
 

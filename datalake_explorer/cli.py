@@ -1,12 +1,14 @@
 """Commande `dlx`."""
 
 import argparse
+import json
 import logging
 import sys
 
 from .config import ConfigError, load_config
 from .lake import META, Lake
-from .pipeline import PipelineError, Recommender, build_index, collect, transform
+from .pipeline import PipelineError, build_index, collect, transform
+from .search import Recommender, evaluate
 
 
 def _select(config, names):
@@ -64,6 +66,21 @@ def _ask(lake, question, top_n):
         print(f"   {item['source']} {item['url']}".rstrip())
 
 
+def _evaluate(lake, path):
+    try:
+        with open(path, encoding="utf-8") as file:
+            questions = [json.loads(line) for line in file if line.strip()]
+    except (OSError, ValueError) as error:
+        raise ConfigError(f"{path} illisible : {error}") from None
+    results, used = evaluate(Recommender(lake), questions)
+    print(f"{used} questions évaluées sur {len(questions)}")
+    if used < len(questions):
+        print("Les autres attendent des documents absents de l'index.")
+    print(f"{'':10}{'1er':>8}{'top 5':>8}{'top 10':>8}{'MRR':>8}")
+    for mode, r in results.items():
+        print(f"{mode:10}{r['hit1']:>8.1%}{r['hit5']:>8.1%}{r['hit10']:>8.1%}{r['mrr']:>8.3f}")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="dlx", description=__doc__)
     parser.add_argument("-c", "--config", help="fichier de configuration (défaut : config.toml)")
@@ -80,10 +97,13 @@ def main(argv=None):
     ask = commands.add_parser("ask", help="cherche les documents proches d'une question")
     ask.add_argument("question")
     ask.add_argument("-n", "--top", type=int, default=5)
+    evaluation = commands.add_parser("evaluate", help="mesure la qualité des recommandations")
+    evaluation.add_argument("file", help='JSONL : {"question": "…", "expected": ["id", …]}')
     migrate = commands.add_parser("migrate", help="copie le lac vers une autre URL")
     migrate.add_argument("url")
     args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.WARNING)
+    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.WARNING, format="%(message)s")
+    logging.getLogger("datalake_explorer").setLevel(logging.DEBUG if args.verbose else logging.INFO)
     # requests/urllib3 journalisent les URL, donc les clés d'API.
     logging.getLogger("urllib3").setLevel(logging.WARNING)
 
@@ -102,6 +122,8 @@ def main(argv=None):
             _status(lake, config)
         elif args.command == "ask":
             _ask(lake, args.question, args.top)
+        elif args.command == "evaluate":
+            _evaluate(lake, args.file)
         elif args.command == "migrate":
             count = lake.copy_to(Lake(args.url))
             print(f"{count} fichiers copiés. Mettez lake.url = \"{args.url}\" dans la configuration.")

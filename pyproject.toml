@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dashboard = ["dash>=2.16", "dash-bootstrap-components", "gunicorn; platform_system != 'Windows'"]
+semantic = ["fastembed>=0.6"]
 mongodb = ["pymongo"]
 sql = ["sqlalchemy>=2.0"]
 s3 = ["s3fs>=2024.2"]

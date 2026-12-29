@@ -1,0 +1,15 @@
+# Évaluation de la recherche :
+#   python benchmarks/build_stackexchange.py dba
+#   dlx -c benchmarks/dba.toml run
+#   dlx -c benchmarks/dba.toml evaluate benchmarks/dba-questions.jsonl
+[lake]
+url = "lake-benchmark"
+
+[index]
+semantic = true
+
+[[sources]]
+name = "dba"
+type = "files"
+path = "benchmarks/dba-corpus.jsonl"
+fields = { id = "question_id", title = "title", text = "body", url = "link" }

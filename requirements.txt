@@ -1,2 +1,2 @@
 # Utilisé par le déploiement Azure App Service ; les versions sont dans pyproject.toml.
-.[dashboard,azure]
+.[dashboard,semantic,azure]

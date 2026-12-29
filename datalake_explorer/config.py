@@ -47,6 +47,8 @@ class Config:
     language: str = "english"
     min_clusters: int = 7
     max_clusters: int = 14
+    semantic: bool = False
+    model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     sources: list[SourceConfig] = field(default_factory=list)
 
 
@@ -71,10 +73,15 @@ def load_config(path=None) -> Config:
     if len(names) != len(set(names)):
         raise ConfigError("Deux sources portent le même nom")
 
+    index = data.get("index", {})
+    unknown = index.keys() - {"language", "min_clusters", "max_clusters", "semantic", "model"}
+    if unknown:
+        raise ConfigError(f"Option inconnue dans [index] : {', '.join(sorted(unknown))}")
+
     lake = data.get("lake", {})
     return Config(
         lake_url=os.environ.get("DLX_LAKE_URL") or lake.get("url", "lake"),
         storage_options=lake.get("storage_options", {}),
         sources=sources,
-        **data.get("index", {}),
+        **index,
     )

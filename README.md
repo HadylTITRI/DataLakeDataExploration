@@ -16,7 +16,7 @@ Le prototype de recherche (dossier `notebooks/`) est devenu une application qui 
 Python 3.11 ou plus récent.
 
 ```bash
-pip install -e '.[dashboard]'
+pip install -e '.[dashboard,semantic]'
 dlx run                              # collecte, transforme et indexe
 dlx ask "How do I speed up a query?" # recommandations dans le terminal
 python dashboard.py                  # interface web sur http://127.0.0.1:8050
@@ -29,6 +29,7 @@ python dashboard.py                  # interface web sur http://127.0.0.1:8050
 | `dlx process` | retransforme et réindexe sans recollecter |
 | `dlx status` | état du lac et des sources |
 | `dlx ask "question" -n 5` | documents les plus proches |
+| `dlx evaluate fichier.jsonl` | mesure la qualité des recommandations |
 | `dlx migrate URL` | copie le lac vers une autre URL |
 
 ## Sources disponibles
@@ -49,7 +50,7 @@ python dashboard.py                  # interface web sur http://127.0.0.1:8050
 
 Les sources de `wikipedia` à `rss` collectent 200 enregistrements au plus ; changez cette valeur avec `limit`. Aucune n'exige de clé, mais Wikipédia applique un quota par adresse IP : la collecte attend alors le délai demandé, ce qui peut prendre quelques minutes.
 
-L'index est construit dans une seule langue (`index.language`) : évitez de mélanger français et anglais.
+La recherche par mots utilise une seule langue (`index.language`) ; la recherche par le sens relie le français et l'anglais, avec moins de précision.
 
 ## Ajouter une source
 
@@ -62,6 +63,24 @@ Pour un type de source nouveau, écrivez dans `datalake_explorer/sources.py` une
 def mon_type(source):
     yield {"titre": "…", "texte": "…"}
 ```
+
+## Qualité de la recherche
+
+Le score combine les mots en commun (TF-IDF) et la proximité de sens (modèle multilingue exécuté localement : vos données ne sont envoyées à aucun service).
+
+Mesure sur 507 questions de dba.stackexchange.com que la communauté a fermées comme doublons. On pose le titre du doublon et on cherche la question d'origine parmi 4 272 documents :
+
+| Recherche | 1er résultat | 5 premiers | 10 premiers |
+| --- | --- | --- | --- |
+| mots seuls | 25,4 % | 41,6 % | 49,1 % |
+| sens seul | 26,2 % | 44,8 % | 51,7 % |
+| **combinée** | **30,0 %** | **49,9 %** | **59,4 %** |
+
+Avec 42 de ces questions traduites en français, les documents restant en anglais, la bonne réponse est dans les 10 premiers dans 40,5 % des cas, contre 23,8 % avec les mots seuls. L'échantillon est petit : c'est un ordre de grandeur.
+
+Ces chiffres sont prudents, car d'autres bons documents que l'original comptent comme des erreurs. Pour refaire la mesure, suivez `benchmarks/dba.toml`. Pour évaluer vos propres données, écrivez un fichier JSONL avec une ligne `{"question": "…", "expected": ["id"]}` par question.
+
+Le premier calcul du sens traite environ 35 documents par seconde sur 4 cœurs, soit une demi-heure pour 60 000 documents ; ensuite, seuls les textes nouveaux ou modifiés sont calculés. Pour s'en passer : `semantic = false`.
 
 ## Secrets
 
@@ -90,7 +109,7 @@ Puis changez `lake.url` dans `config.toml`, ou définissez `DLX_LAKE_URL`. Les i
 
 ## Différences avec les notebooks
 
-- Le réseau de neurones apprenait à reproduire les groupes de KMeans avant de chercher dans un seul groupe. L'application compare directement la question à tous les documents : même principe TF-IDF et cosinus, sans entraînement ni TensorFlow.
+- Le réseau de neurones apprenait à reproduire les groupes de KMeans avant de chercher dans un seul groupe. L'application compare directement la question à tous les documents, sans entraînement ni TensorFlow. Les 99 % affichés dans les notebooks mesurent la copie des groupes de KMeans, pas la qualité des recommandations.
 - Pour StackExchange, chaque question est présentée avec sa réponse acceptée, sinon la mieux notée. Toutes les réponses restent dans `raw/`.
 - Les notebooks restent exécutables à la main ; définissez avant `site`, `user_question` et la variable `STACKEXCHANGE_KEY`.
 

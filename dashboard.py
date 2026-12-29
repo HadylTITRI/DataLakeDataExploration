@@ -16,7 +16,8 @@ from dash import Input, Output, State, dash_table, dcc, html
 
 from datalake_explorer.config import ConfigError, SourceConfig, load_config
 from datalake_explorer.lake import META, Lake
-from datalake_explorer.pipeline import PipelineError, Recommender, build_index, collect, transform
+from datalake_explorer.pipeline import PipelineError, build_index, collect, transform
+from datalake_explorer.search import Recommender
 
 log = logging.getLogger(__name__)
 config = load_config()

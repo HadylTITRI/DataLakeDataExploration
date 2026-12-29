@@ -7,7 +7,8 @@ import sqlalchemy
 from datalake_explorer import cli, sources
 from datalake_explorer.config import Config, ConfigError, SourceConfig, load_config
 from datalake_explorer.lake import CLEAN, Lake
-from datalake_explorer.pipeline import PipelineError, Recommender, build_index, collect, transform
+from datalake_explorer.pipeline import PipelineError, build_index, collect, transform
+from datalake_explorer.search import Recommender
 from datalake_explorer.sources import SourceError, extract, normalize
 from datalake_explorer.text import clean
 

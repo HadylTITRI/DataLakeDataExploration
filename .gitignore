@@ -9,6 +9,8 @@ build/
 
 # Données et modèles générés
 /lake/
+/lake-*/
+/benchmarks/*-corpus.jsonl
 *.pkl
 /notebooks/*.csv
 /notebooks/*.png
