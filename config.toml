@@ -24,6 +24,44 @@ site = "dba"
 max_pages = 5             # 100 questions par page ; au-delà de 25, une clé est requise
 key_env = "STACKEXCHANGE_KEY"
 
+[[sources]]
+name = "wikipedia-bdd"
+type = "wikipedia"
+query = "database"
+lang = "en"
+limit = 200               # nombre maximal d'enregistrements
+
+[[sources]]
+name = "arxiv-bdd"
+type = "arxiv"
+query = "cat:cs.DB"       # syntaxe arXiv ; ex. 'all:"data lake"'
+limit = 200
+
+[[sources]]
+name = "hackernews-bdd"
+type = "hackernews"
+query = "database"
+limit = 200
+
+[[sources]]
+name = "actualites-bdd"
+type = "rss"
+urls = ["https://www.postgresql.org/news.rss"]
+
+# [[sources]]
+# name = "tickets-github"
+# type = "github"
+# repo = "proprietaire/depot"
+# token_env = "GITHUB_TOKEN"   # facultatif pour un dépôt public
+# limit = 500
+
+# [[sources]]
+# name = "datagouv-transport"  # textes en français : mettez language = "french" plus haut
+# type = "datagouv"
+# query = "transport"
+
+# --- Vos propres données ---
+
 # [[sources]]
 # name = "mes-fichiers"
 # type = "files"

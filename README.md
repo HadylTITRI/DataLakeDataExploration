@@ -7,7 +7,7 @@ Many works of data lake data exploration exist , most of them used metadata mode
 
 Le prototype de recherche (dossier `notebooks/`) est devenu une application qui :
 
-1. **collecte** des données depuis plusieurs sources : StackExchange, API REST, fichiers (CSV, JSON, JSONL, Parquet), MongoDB, bases SQL ;
+1. **collecte** des données depuis plusieurs sources : StackExchange, Wikipédia, arXiv, Hacker News, GitHub, data.gouv.fr, flux RSS, API REST, fichiers, MongoDB et bases SQL ;
 2. les **stocke** dans un lac de données : un dossier local au départ, puis S3, Azure ou Google Cloud en changeant une seule ligne ;
 3. les **explore** : regroupement par thèmes et recommandation des documents proches d'une question.
 
@@ -30,6 +30,26 @@ python dashboard.py                  # interface web sur http://127.0.0.1:8050
 | `dlx status` | état du lac et des sources |
 | `dlx ask "question" -n 5` | documents les plus proches |
 | `dlx migrate URL` | copie le lac vers une autre URL |
+
+## Sources disponibles
+
+| `type` | Contenu | Option principale |
+| --- | --- | --- |
+| `stackexchange` | questions et réponses | `site` |
+| `wikipedia` | introductions d'articles | `query`, `lang` |
+| `arxiv` | résumés d'articles scientifiques | `query` |
+| `hackernews` | publications | `query` |
+| `github` | tickets d'un dépôt | `repo` |
+| `datagouv` | fiches de jeux de données publics | `query` |
+| `rss` | flux RSS ou Atom | `urls` |
+| `rest` | API JSON quelconque | `url` |
+| `files` | CSV, JSON, JSONL, Parquet | `path` |
+| `mongodb` | collection MongoDB | `uri_env` |
+| `sql` | base SQL | `url_env`, `query` |
+
+Les sources de `wikipedia` à `rss` collectent 200 enregistrements au plus ; changez cette valeur avec `limit`. Aucune n'exige de clé, mais Wikipédia applique un quota par adresse IP : la collecte attend alors le délai demandé, ce qui peut prendre quelques minutes.
+
+L'index est construit dans une seule langue (`index.language`) : évitez de mélanger français et anglais.
 
 ## Ajouter une source
 

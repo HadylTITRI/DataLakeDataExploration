@@ -6,7 +6,9 @@ Production : gunicorn --workers 1 --threads 8 dashboard:server
 """
 
 import logging
+import re
 import threading
+import unicodedata
 
 import dash
 import dash_bootstrap_components as dbc
@@ -27,6 +29,33 @@ app = dash.Dash(
     external_stylesheets=[dbc.themes.SANDSTONE],
 )
 server = app.server
+
+
+# Sources qu'on peut ajouter depuis l'interface : (libellé, option, exemple).
+# Uniquement des serveurs connus : une URL libre laisserait un visiteur
+# faire interroger le réseau interne par le serveur.
+QUICK_SOURCES = {
+    "wikipedia": ("Wikipédia", "query", "ex. data lake"),
+    "arxiv": ("arXiv", "query", "ex. cat:cs.DB"),
+    "hackernews": ("Hacker News", "query", "ex. data lake"),
+    "github": ("Tickets GitHub", "repo", "ex. proprietaire/depot"),
+    "datagouv": ("data.gouv.fr", "query", "ex. transport"),
+    "stackexchange": ("StackExchange", "site", "ex. datascience"),
+}
+
+
+def quick_source(type_, value):
+    _, option, _ = QUICK_SOURCES[type_]
+    ascii_value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_value.lower()).strip("-")
+    if not slug:
+        raise ConfigError(f"Valeur invalide : {value}")
+    options = {option: value}
+    if type_ == "stackexchange":
+        options["max_pages"] = 5
+    if type_ == "wikipedia":
+        options["lang"] = "fr" if config.language == "french" else "en"
+    return SourceConfig(f"{type_}-{slug}", type_, options=options)
 
 
 # --- Collecte en arrière-plan ------------------------------------------------
@@ -113,8 +142,21 @@ def home_page():
                         value=names,
                         className="mb-3",
                     ),
-                    dbc.Label("Autre site StackExchange (facultatif)", html_for="site"),
-                    dbc.Input(id="site", placeholder="ex. datascience", className="mb-3"),
+                    dbc.Label("Ajouter une source (facultatif)", html_for="quick-value"),
+                    dbc.InputGroup(
+                        [
+                            dbc.Select(
+                                id="quick-type",
+                                options=[
+                                    {"label": label, "value": type_}
+                                    for type_, (label, _, _) in QUICK_SOURCES.items()
+                                ],
+                                value="wikipedia",
+                            ),
+                            dbc.Input(id="quick-value"),
+                        ],
+                        className="mb-3",
+                    ),
                     dbc.Button("Lancer la collecte", id="collect", className="w-100 mb-3"),
                     html.Div(id="job-messages"),
                 ),
@@ -228,26 +270,30 @@ def show_page(pathname):
     return data_page() if pathname == "/data" else home_page()
 
 
+@app.callback(Output("quick-value", "placeholder"), Input("quick-type", "value"))
+def show_example(type_):
+    return QUICK_SOURCES[type_][2]
+
+
 @app.callback(
     Output("job-messages", "children"),
     Output("collect", "disabled"),
     Input("tick", "n_intervals"),
     Input("collect", "n_clicks"),
     State("sources", "value"),
-    State("site", "value"),
+    State("quick-type", "value"),
+    State("quick-value", "value"),
 )
-def run_job(_, clicks, selected, site):
+def run_job(_, clicks, selected, quick_type, quick_value):
     if dash.ctx.triggered_id == "collect" and clicks:
         sources = [source for source in config.sources if source.name in (selected or [])]
-        site = (site or "").strip()
-        name = f"stackexchange-{site}"
-        if site and name not in [source.name for source in sources]:
+        if (quick_value or "").strip():
             try:
-                sources.append(
-                    SourceConfig(name, "stackexchange", options={"site": site, "max_pages": 5})
-                )
-            except ConfigError:
-                job.messages = [(f"Nom de site invalide : {site}", "danger")]
+                extra = quick_source(quick_type, quick_value.strip())
+                if extra.name not in [source.name for source in config.sources]:
+                    sources.append(extra)
+            except ConfigError as error:
+                job.messages = [(str(error), "danger")]
                 sources = []
         if sources:
             job.start(sources)
