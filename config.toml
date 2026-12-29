@@ -1,0 +1,56 @@
+# Configuration de DataLake Explorer.
+# Ne mettez JAMAIS de secret ici : les options en *_env donnent le NOM
+# de la variable d'environnement qui contient le secret.
+
+[lake]
+# Dossier local pour commencer. Pour passer à un lac de données, changez l'URL :
+#   "s3://mon-bucket/lake"                (pip install '.[s3]')
+#   "abfs://conteneur@compte.dfs.core.windows.net/lake"  (pip install '.[azure]')
+#   "gs://mon-bucket/lake"                (pip install '.[gcs]')
+# La variable DLX_LAKE_URL est prioritaire sur cette valeur.
+url = "lake"
+
+[index]
+language = "english"      # "english" ou "french"
+min_clusters = 7
+max_clusters = 14
+
+# --- Sources -----------------------------------------------------------------
+
+[[sources]]
+name = "stackexchange-dba"
+type = "stackexchange"
+site = "dba"
+max_pages = 5             # 100 questions par page ; au-delà de 25, une clé est requise
+key_env = "STACKEXCHANGE_KEY"
+
+# [[sources]]
+# name = "mes-fichiers"
+# type = "files"
+# path = "data/*.csv"     # csv, json, jsonl, parquet ; accepte aussi s3://...
+# fields = { id = "ref", title = "titre", text = "description" }
+
+# [[sources]]
+# name = "mon-api"
+# type = "rest"
+# url = "https://api.example.com/v1/articles"
+# records = "data.items"  # chemin vers la liste dans la réponse
+# page_param = "page"     # ou : next = "links.next"
+# max_pages = 10
+# headers_env = { Authorization = "MON_API_AUTH" }
+# fields = { id = "id", title = "title", text = "body", url = "link" }
+
+# [[sources]]
+# name = "mongo-questions"
+# type = "mongodb"        # pip install '.[mongodb]'
+# uri_env = "MONGODB_URI"
+# database = "admin"
+# collection = "questions"
+# fields = { id = "question_id", title = "title", text = "body", url = "link" }
+
+# [[sources]]
+# name = "tickets"
+# type = "sql"            # pip install '.[sql]' + le pilote de votre base
+# url_env = "DATABASE_URL"
+# query = "SELECT id, sujet, message, reponse FROM tickets"
+# fields = { id = "id", title = "sujet", text = "message", answer = "reponse" }

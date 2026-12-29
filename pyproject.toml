@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "datalake-explorer"
+version = "0.1.0"
+description = "Collecte multi-sources vers un lac de données et exploration par recommandation"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fsspec>=2024.2",
+    "nltk",
+    "pandas>=2.0",
+    "pyarrow",
+    "requests",
+    "scikit-learn>=1.4",
+]
+
+[project.optional-dependencies]
+dashboard = ["dash>=2.16", "dash-bootstrap-components", "gunicorn; platform_system != 'Windows'"]
+mongodb = ["pymongo"]
+sql = ["sqlalchemy>=2.0"]
+s3 = ["s3fs>=2024.2"]
+azure = ["adlfs>=2024.2"]
+gcs = ["gcsfs>=2024.2"]
+dev = ["pytest", "sqlalchemy>=2.0"]
+
+[project.scripts]
+dlx = "datalake_explorer.cli:main"
+
+[tool.setuptools]
+packages = ["datalake_explorer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
